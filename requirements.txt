@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+motor
+pymongo
+jinja2
+python-multipart
+passlib
+pytz
+httpx
+python-dotenv
+itsdangerous

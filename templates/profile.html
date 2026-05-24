@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="form-card" style="padding: 0; overflow: hidden; margin-bottom: 40px; border: none; border-radius: 24px; box-shadow: 0 15px 35px rgba(0,0,0,0.4);">
+    <div style="height: 200px; background: linear-gradient(135deg, var(--primary), var(--secondary)); position: relative;">
+        <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.2); backdrop-filter: blur(5px);"></div>
+    </div>
+    
+    <div style="padding: 0 30px 30px 30px; display: flex; flex-direction: column; align-items: center; margin-top: -75px; position: relative; z-index: 10;">
+        <img src="{{ user.profile_image }}" style="width: 150px; height: 150px; border-radius: 50%; object-fit: cover; border: 6px solid var(--bg-dark); box-shadow: 0 10px 25px rgba(0,0,0,0.5); background: var(--bg-dark);">
+        
+        <h2 style="margin-top: 15px; font-size: 2rem; font-weight: 800;">{{ user.username }}</h2>
+        <p style="color: var(--text-muted); font-size: 1.1rem; margin-bottom: 20px;">
+            {% if user.name %}
+                {{ user.name }} {{ user.surname1 }}
+            {% else %}
+                Usuario
+            {% endif %}
+
+            {% if user.location %}
+                 • 📍 {{ user.location }}
+            {% endif %}
+        </p>
+
+        <div style="display: flex; gap: 40px; margin-bottom: 25px; background: rgba(0,0,0,0.2); padding: 15px 40px; border-radius: 20px; border: 1px solid var(--border);">
+            <div style="text-align: center;">
+                <div style="font-size: 1.5rem; font-weight: 700; color: var(--primary);">{{ posts|length }}</div>
+                <div style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">Posts</div>
+            </div>
+            <div style="text-align: center;">
+                <div id="followers-count" style="font-size: 1.5rem; font-weight: 700; color: var(--secondary);">{{ user.followers|length }}</div>
+                <div style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">Seguidores</div>
+            </div>
+            <div style="text-align: center;">
+                <div style="font-size: 1.5rem; font-weight: 700; color: var(--accent);">{{ user.following|length }}</div>
+                <div style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">Seguidos</div>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 15px; align-items: center;">
+            {% if request.session.user and request.session.user.id|string != user._id|string %}
+                
+                {% set ya_le_sigo = false %}
+                {% for follower in user.followers %}
+                    {# Si se almacena como ObjectId nativo, extraemos la propiedad de texto limpia #}
+                    {% set f_id = follower.str if follower.str is defined else follower|string %}
+                    {% if 'ObjectId' in f_id %}
+                        {# Limpieza de seguridad en caso de que mantenga la envoltura de texto de MongoDB #}
+                        {% set f_id = f_id.replace("ObjectId('","").replace("')","") %}
+                    {% endif %}
+                    
+                    {% if f_id == request.session.user.id|string %}
+                        {% set ya_le_sigo = true %}
+                    {% endif %}
+                {% endfor %}
+
+                {% if ya_le_sigo %}
+                    <button id="follow-btn-{{ user._id }}" class="follow-btn following" data-id="{{ user._id }}"
+                            onmouseover="this.innerHTML='<i class=\'fa-solid fa-user-minus\'></i> Dejar de seguir'; this.style.background='var(--danger, #dc3545)'; this.style.color='white';" 
+                            onmouseout="this.innerHTML='<i class=\'fa-solid fa-user-check\'></i> Siguiendo'; this.style.background='rgba(255,255,255,0.1)'; this.style.color='var(--text-main)';" 
+                            style="background: rgba(255,255,255,0.1); color: var(--text-main); border: 1px solid var(--border); padding: 10px 25px; border-radius: 30px; font-weight: 600; cursor: pointer; transition: background 0.2s, color 0.2s;">
+                        <i class="fa-solid fa-user-check"></i> Siguiendo
+                    </button>
+                {% else %}
+                    <button id="follow-btn-{{ user._id }}" class="follow-btn btn-primary" style="padding: 10px 25px; border-radius: 30px; font-weight: 600; cursor: pointer; border: none;" data-id="{{ user._id }}">
+                        <i class="fa-solid fa-user-plus"></i> Seguir
+                    </button>
+                {% endif %}
+            {% endif %}
+
+            {% if request.session.user and request.session.user.id == user._id|string %}
+                <a href="/config" style="background: rgba(255,255,255,0.1); color: var(--text-main); border: 1px solid var(--border); padding: 10px 25px; border-radius: 30px; font-weight: 600; display: inline-block; text-decoration: none;"><i class="fa-solid fa-pen"></i> Editar Perfil</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if request.session.user and request.session.user.role == "admin" %}
+<div class="form-card" style="display: flex; gap: 15px; background: rgba(239, 68, 68, 0.05); border-color: rgba(239, 68, 68, 0.2); align-items: center; flex-wrap: wrap; padding: 20px; border-radius: 16px;">
+    <strong style="color: var(--danger); display: flex; align-items: center; margin-right: auto;"> Panel Admin</strong>
+    
+    {% if request.session.user.id == user._id|string %}
+        <span style="color: var(--text-muted); font-size: 0.9rem; font-style: italic; padding: 8px;">No puedes modificar tus propias acciones de estado desde aquí.</span>
+    {% else %}
+        {% if user.username != "admin" %}
+            {% if user.role == "admin" %}
+                <button type="button" onclick="degradarUsuario('{{ user._id }}')" style="background: var(--warning, #f59e0b); color: white; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer;">
+                    Quitar Admin
+                </button>
+            {% else %}
+                <button type="button" onclick="promoverUsuario('{{ user._id }}')" style="background: var(--success, #10b981); color: white; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer;">
+                    Hacer Admin
+                </button>
+            {% endif %}
+        {% endif %}
+
+        <form action="/admin/toggle-block/{{ user._id }}" method="post" style="margin:0;">
+            {% if user.state == "active" %}
+                <button type="submit" class="btn-danger" style="padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer;">Bloquear Usuario</button>
+            {% else %}
+                <button type="submit" class="btn-success" style="padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer;">Desbloquear Usuario</button>
+            {% endif %}
+        </form>
+        
+        <form action="/admin/delete/{{ user._id }}" method="post" style="margin:0;" onsubmit="return confirm('¿Seguro que quieres eliminar definitivamente este usuario?')">
+            <button type="submit" style="background: transparent; border: 1px solid var(--danger); color: var(--danger); padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer;">Eliminar</button>
+        </form>
+    {% endif %}
+</div>
+{% endif %}
+
+<div style="margin-top: 40px;">
+    <h3 style="margin-bottom: 20px; font-size: 1.5rem; display: flex; align-items: center; gap: 10px;">
+        <span style="background: var(--primary); width: 8px; height: 24px; border-radius: 4px;"></span> 
+        Publicaciones
+    </h3>
+
+    {% if posts|length == 0 %}
+    <div style="text-align: center; padding: 50px; background: var(--bg-card); border-radius: 24px; color: var(--text-muted);">
+        <div style="font-size: 3rem; margin-bottom: 15px;"></div>
+        <p>Aún no hay publicaciones.</p>
+    </div>
+    {% else %}
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px;">
+        {% for post in posts %}
+        <div class="post-card" style="margin: 0; padding: 20px; display: flex; flex-direction: column;">
+            
+            {% if post.images %}
+                <img src="{{ post.images[0] }}" style="width: 100%; height: 200px; object-fit: cover; border-radius: 12px; margin-bottom: 15px;">
+            {% endif %}
+            
+            <p style="color: var(--text-main); font-size: 1rem; flex: 1;">{{ post.text|truncate(100) }}</p>
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px; border-top: 1px solid var(--border); padding-top: 15px;">
+                <div style="color: var(--text-muted); font-size: 0.85rem;">
+                    <i class="fa-solid fa-heart"></i> {{ post.likes|length }} • <i class="fa-solid fa-comment"></i> {{ post.comments|length }}
+                </div>
+
+                <a href="/post/{{ post._id }}" style="color: var(--primary); font-size: 0.9rem; font-weight: bold; text-decoration: none; margin-left: 10px;">
+                    Ver post →
+                </a>
+                
+                {% if request.session.user and (request.session.user.id == user._id|string or request.session.user.role == "admin") %}
+                    <form action="/delete-my-post/{{ post._id }}" method="post" onsubmit="return confirm('¿Seguro que quieres borrar este post?')" style="margin:0;">
+                        <button type="submit" style="background: transparent; border: none; color: var(--danger); cursor: pointer; padding: 5px;" title="Borrar post"><i class="fa-solid fa-trash"></i></button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}
