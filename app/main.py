@@ -8,12 +8,8 @@ from passlib.hash import pbkdf2_sha256
 from datetime import datetime
 from datetime import timezone
 from bson.objectid import ObjectId
-from random import sample
-import shutil
 import os
-from uuid import uuid4
 import random
-from random import shuffle
 import httpx
 import pytz
 from dotenv import load_dotenv
