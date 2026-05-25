@@ -287,34 +287,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     updateNavbarInfo();
     setInterval(updateNavbarInfo, 60000);
-
-
-    // ---------------------- CAMBIAR ROLES DE USUARIO ----------------------
-    const roleButtons = document.querySelectorAll(".btn-promote, .btn-demote");
-    roleButtons.forEach(button => {
-        button.addEventListener("click", async (e) => {
-            e.preventDefault();
-            let userId = "";
-            if (button.id && button.id.startsWith("role-btn-")) {
-                userId = button.id.replace("role-btn-", "");
-            } else {
-                userId = button.getAttribute("data-user-id"); // Por si acaso queda alguno viejo
-            }
-            try {
-                const response = await fetch(`/change-role/${userId}`, { method: "POST" });
-                if (response.ok) {
-                    window.location.reload();
-                } else {
-                    const errorData = await response.json();
-                    alert("Error: " + (errorData.detail || "No autorizado"));
-                }
-            } catch (error) {
-                console.error("Error en la petición:", error);
-                alert("Hubo un problema de red al cambiar el rol.");
-            }
-        });
-    });
 });
+
 
 // ---------------------- PAGINACIÓN: CARGAR MÁS POSTS ----------------------
 // Función que pide al backend el siguiente lote de publicaciones y las añade al final de la página.
